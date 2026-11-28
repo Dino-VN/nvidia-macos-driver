@@ -3425,7 +3425,7 @@ static uint64_t nvmtl_resid_pipe(id o, uint64_t *slot) {
 - (NSString *)label { return _descriptor.label; }
 - (BOOL)supportIndirectCommandBuffers { return _descriptor.supportIndirectCommandBuffers; }
 - (MTLResourceID)gpuResourceID {
-    MTLResourceID r; r._impl = NVMTL_SINCE(10.14, BOOL, _descriptor.supportIndirectCommandBuffers, NO) ? nvmtl_resid_pipe(self, &_resid) : 0; return r; }
+    MTLResourceID r; r._impl = _descriptor.supportIndirectCommandBuffers ? nvmtl_resid_pipe(self, &_resid) : 0; return r; }
 - (NSUInteger)imageblockSampleLength { return nvmtl_tile_sample_bytes(self); }
 - (NSUInteger)imageblockMemoryLengthForDimensions:(MTLSize)d { return d.width * d.height * nvmtl_tile_sample_bytes(self); }
 - (MTLShaderValidation)shaderValidation { return MTLShaderValidationDisabled; }

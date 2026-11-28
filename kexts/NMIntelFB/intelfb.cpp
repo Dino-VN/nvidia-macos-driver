@@ -1367,7 +1367,7 @@ OSDefineMetaClassAndStructors(NMIntelFBClaim, IOService)
 
 IOService *NMIntelFBClaim::probe(IOService *provider, SInt32 *score)
 {
-    if (version_major != 24 && version_major != 25) return nullptr;
+    if (version_major != 27) return nullptr;
     IOPCIDevice *pci = OSDynamicCast(IOPCIDevice, provider);
     uint8_t ver = 0;
     if (!pci || !ifb_knob("nullmoth-intelfb-nvparent", 1) ||
@@ -1378,7 +1378,7 @@ IOService *NMIntelFBClaim::probe(IOService *provider, SInt32 *score)
 
 bool NMIntelFBClaim::start(IOService *provider)
 {
-    if (version_major != 24 && version_major != 25) return false;
+    if (version_major != 27) return false;
     IOPCIDevice *pci = OSDynamicCast(IOPCIDevice, provider);
     if (!pci || !IOService::start(provider)) return false;
     IOLockLock(gIfbLock);

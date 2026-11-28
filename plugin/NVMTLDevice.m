@@ -2745,7 +2745,7 @@ static void nvmtl_log_compute_descriptor(MTLComputePipelineDescriptor *d) {
         if (!sf) { if (err) *err = se; if (r) *r = nil; return nil; }
         kfn = sf;
     }
-    NSString *tgWhy = nvmtl_tg_mismatch(kfn, NVMTL_SINCE(10.14, NSUInteger, d.maxTotalThreadsPerThreadgroup, 0), "compute pipeline");
+    NSString *tgWhy = nvmtl_tg_mismatch(kfn, d.maxTotalThreadsPerThreadgroup, "compute pipeline");
     if (tgWhy && nvmtl_harvest_on()) { if (r) *r = nil; return [self nvmtlHarvestCompute:kfn why:tgWhy error:err]; }
     if (tgWhy) { if (r) *r = nil; return nvmtl_fail(err, tgWhy); }
     id<MTLComputePipelineState> ps = [self newComputePipelineStateWithFunction:kfn error:err];

@@ -356,6 +356,13 @@ static id nvmtl_mfx_dlss_rr_make(id descriptor, id device) {
     id<MTLTexture> _distortionTexture;
     BOOL _notedRegion;
 }
+@property (nonatomic) NSUInteger contentWidth, contentHeight;
+@property (nonatomic) NSUInteger depthContentOffsetX, depthContentOffsetY;
+@property (nonatomic) NSUInteger motionContentOffsetX, motionContentOffsetY;
+@property (nonatomic) NSUInteger outputOffsetX, outputOffsetY;
+@property (nonatomic) NSUInteger distortionOffsetX, distortionOffsetY, distortionWidth, distortionHeight;
+@property (nonatomic) simd_float4x4 worldToViewMatrix, viewToClipMatrix;
+@property (nonatomic, retain) id<MTLTexture> distortionTexture;
 - (instancetype)initWithDescriptor:(MTLFXFrameInterpolatorDescriptor *)d;
 @end
 
