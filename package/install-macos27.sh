@@ -31,9 +31,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 
 AUX_KEXTS="NVRMFB NVAccel NVRMAGDC NMXAudio"   # exactly these; NVRM would put an unpatched copy in the collection
 ESP_KEXT=NVRM
-GB_ITEMS="NVMTLDriver.bundle NVIDIAShared.bundle nvmtl nvmtl-allow.txt"
+GB_ITEMS="NVMTLDriver.bundle NVKZinkGLDriver.bundle nvmtl nvmtl-allow.txt"
 MINKERNEL=27.0.0
-FWVER=615.78.08
+FWVER=620.70.06
 CSR_NEEDED=3          # CSR_ALLOW_UNTRUSTED_KEXTS (0x1) | CSR_ALLOW_UNRESTRICTED_FS (0x2)
 CSR_SEALED=2048       # CSR_ALLOW_UNAUTHENTICATED_ROOT (0x800): writing the sealed system volume
 MIN_DATA_KB=524288
@@ -181,10 +181,14 @@ if [ "$DO_ESP" = 1 ]; then
   FREE=$(df -k "$ESP" | awk 'NR==2{print $4}'); [ "${FREE:-0}" -ge "$MIN_ESP_KB" ] || die "ESP has ${FREE:-0} KB free, need $MIN_ESP_KB"
 fi
 
-# system volume must be writable for the firmware; the probe file is removed at once
-if [ "$DRY" = 0 ]; then
+# system volume only needs to be writable if firmware at $FW does not already match the payload
+FW_MATCHES=0
+if same_tree "$PAYLOAD/Users/Shared/nvfw" "$FW"; then
+  FW_MATCHES=1
+  say "firmware at $FW already matches payload (read-only system volume ok)"
+elif [ "$DRY" = 0 ]; then
   mkdir -p "$(dirname "$FW")" 2>/dev/null && : > "$(dirname "$FW")/.nm27-write-probe" 2>/dev/null && rm -f "$(dirname "$FW")/.nm27-write-probe" ||
-    die "the 27 system volume is read-only at $SYS. Mount it read-write first (sealed snapshot volumes are not writable; mount the live system volume writable with authenticated root disabled), then run again. Nothing was changed."
+    die "the 27 system volume is read-only at $SYS and firmware differs. Mount it read-write first, then run again. Nothing was changed."
 fi
 
 # ESP: locate the OpenCore config. Two candidates and no --config is ambiguous, so stop.
@@ -203,6 +207,11 @@ if [ "$DO_ESP" = 1 ]; then
   "$PB" -c "Print :Kernel:Add" "$ESP/$CONFIG_REL" >/dev/null 2>&1 || die "config has no Kernel > Add array"
   say "ESP config $CONFIG_REL, kexts in $KEXTSDIR"
 fi
+
+# include optional kexts present in payload (e.g. RTW89 Wi-Fi) so rebuilding aux KC preserves them
+for optk in RTW89Bridge RTW89Wifi; do
+  if [ -d "$PAYLOAD/Library/Extensions/$optk.kext" ]; then AUX_KEXTS="$AUX_KEXTS $optk"; fi
+done
 
 # payload
 for k in $AUX_KEXTS $ESP_KEXT; do [ -d "$PAYLOAD/Library/Extensions/$k.kext" ] || die "payload is missing Library/Extensions/$k.kext"; done
@@ -329,7 +338,8 @@ if [ "$DO_AUX" = 1 ]; then
 fi
 
 step "firmware to $FW"
-if [ "$DRY" = 1 ]; then act "replace $FW with payload Users/Shared/nvfw"
+if [ "$FW_MATCHES" = 1 ]; then say "already matches payload; skipped"
+elif [ "$DRY" = 1 ]; then act "replace $FW with payload Users/Shared/nvfw"
 else
   rm -rf "$FW" && ditto "$PAYLOAD/Users/Shared/nvfw" "$FW" || die "copy firmware"
   same_tree "$PAYLOAD/Users/Shared/nvfw" "$FW" || die "firmware copy does not match the payload"
