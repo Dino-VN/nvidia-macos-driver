@@ -31,7 +31,7 @@ JOBS=${NVK_JOBS:-6}
 
 case $REL in
   3.0) FIXES=$NVK/nvk-fixes-after-def16.patch
-       CHAIN="nvk-macos @FIXES nvk-620-kernel nvk-recycle nvk-slab nvk-slabdef nvk-hubfix nvk-perf-boost-burst nvk-rated-tdp nvk-gps-maxpower nvk-card-select hwrt/ttu-nak hwrt/ttu-rq curves/curves hwrt/wide nvk-warnings nvk-unbound-stage nvk-diag-nofollow nvk-hub-lifetime nvk-macos-frameworks nvk-small-bar-memory nvk-stream-uncached" ;;
+       CHAIN="nvk-macos @FIXES nvk-620-kernel nvk-recycle nvk-slab nvk-slabdef nvk-hubfix nvk-perf-boost-burst nvk-rated-tdp nvk-gps-maxpower nvk-card-select hwrt/ttu-nak hwrt/ttu-rq curves/curves hwrt/wide nvk-warnings nvk-unbound-stage nvk-diag-nofollow nvk-hub-lifetime nvk-macos-frameworks nvk-small-bar-memory nvk-stream-uncached nvk-macos27-sparse nvk-macos27-sparse-warnings nvk-readonly-host-import nvk-surface-mark-connections" ;;
   2.8) FIXES=$NVK/release-2.8/nvk-fixes-after-def16.patch
        CHAIN="nvk-macos @FIXES nvk-620-kernel nvk-recycle nvk-slab nvk-slabdef nvk-warnings nvk-macos-frameworks nvk-small-bar-memory nvk-stream-uncached" ;;
   *) echo "STOP: release must be 3.0 or 2.8"; exit 2 ;;

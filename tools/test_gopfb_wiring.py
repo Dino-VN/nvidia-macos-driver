@@ -69,7 +69,7 @@ arm("the boot hold cap, a failed start or a handoff timeout restore firmware mat
     boot.index('not armed: hold released by the cap first') and 'IOLockSleepDeadline(claim->fLock, &claim->fDone' in src and
     'claim->terminate(kIOServiceRequired | kIOServiceSynchronous);' in src and 'retry->registerService();' in src)
 arm("only AMD display-class devices are matched by the personality", "0x00001002&amp;0x0000ffff" in plist and "0x00008086" not in plist and "0x000010de" not in plist.lower())
-arm("it supports macOS 15 and 26 only", "version_major != 24 && version_major != 25" in src and "-mmacosx-version-min" in build)
+arm("it supports macOS 27 only", "version_major != 27" in src and "version_major != 24" not in src and "-mmacosx-version-min" in build)
 arm("the MIT notice and the link to PrimeBridge are in the file header",
     "https://github.com/myvoow/PrimeBridge" in src and "MIT License, Copyright (c) 2026 myvoow" in src and "MIT License, Copyright (c) 2026 myvoow" in hdr)
 arm("the logic header is plain C (no kernel headers)", "#include <IOKit" not in hdr and "#include <stdint.h>" in hdr)

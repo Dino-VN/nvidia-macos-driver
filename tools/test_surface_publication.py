@@ -82,10 +82,14 @@ static int nvmtl_vk_image_read_host(void *q, Image *img, void *base, size_t row,
     if (!hostPagesAvailable) return -1;
     cache->imported=YES; return nvmtl_vk_image_read(q,img,base,row);
 }
+@class NVMTLTexture;
+static int nvmtl_mirror_sync(NVMTLTexture *r) { (void)r; return 1; }
 @interface NVMTLTexture : NSObject {
-@public NVMTLTexture *_parent; IOSurfaceRef _surf; BOOL _vramOn, _surfSynced;
+@public NVMTLTexture *_parent; IOSurfaceRef _surf; BOOL _vramOn, _surfSynced, _clientWritten;
     HostPages _hostPages;
     uint32_t _surfSeed, _surfGen; NSUInteger _plane; Image _i, _surfaceLinear; void *_q;
+    IOSurfaceRef _y422Surf;
+    id _mirBuf;
 }
 - (BOOL)nvmtlSurfaceCopyable;
 - (void)nvmtlSurfaceIn;

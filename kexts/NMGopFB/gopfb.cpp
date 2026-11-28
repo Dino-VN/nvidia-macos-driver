@@ -462,7 +462,7 @@ OSDefineMetaClassAndStructors(NMGopFBClaim, IOService)
 
 IOService *NMGopFBClaim::probe(IOService *provider, SInt32 *score)
 {
-    if (!nvrm_gopfb_enabled() || nvrm_driver_off() || (version_major != 24 && version_major != 25)) return nullptr;
+    if (!nvrm_gopfb_enabled() || nvrm_driver_off() || version_major != 27) return nullptr;   // macOS 27 (Darwin 27) only
     auto *pci = OSDynamicCast(IOPCIDevice, provider);
     if (!pci || pci->getProperty(kDeclined) || pci->configRead16(kIOPCIConfigVendorID) != NMGOP_VENDOR_AMD) return nullptr;
     uint32_t overrideId = 0;

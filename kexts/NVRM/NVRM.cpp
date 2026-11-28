@@ -42,9 +42,10 @@ extern "C" {
 #include <sys/sysctl.h>
 #include <libkern/version.h>
 
-// The 2.x driver is built for macOS 15 (Darwin 24) and macOS 26 (Darwin 25) only; on any other kernel NVRM
+// This driver is built for macOS 27 (Darwin 27) only; macOS 15 and 26 have their own. On any other kernel NVRM
 // claims nothing, so NVRMFB and NVRMAGDC, which attach to it, never start either.
-static bool nvrm_kernel_supported(void) { return version_major == 24 || version_major == 25; }
+static bool nvrm_kernel_supported(void) { return version_major == 27; }
+extern "C" unsigned nv_xnu_fw_wait(unsigned cap_ms, bool *found);   // os-xnu2.cpp
 
 #include "nvrm_gpuva_abi.h"
 #define NVRM_SS_KERNEL_ABI 1
@@ -1094,8 +1095,6 @@ void NVRM::bootHoldCap(thread_call_param_t p0, thread_call_param_t)
     s->release();
 }
 
-extern "C" bool nv_xnu_fw_wait(unsigned capMs);
-
 void NVRM::autoGo(void *p0, wait_result_t)
 {
     NVRM *s = (NVRM *)p0;
@@ -1127,10 +1126,8 @@ void NVRM::autoGo(void *p0, wait_result_t)
     // Allow the early firmware volume to mount within the existing bring-up deadline.
     { uint64_t t; clock_get_uptime(&t); absolutetime_to_nanoseconds(t, &s->fBringUpStartNs); }
     s->fBringUp = 1;
-    const unsigned fwWaitMs = s->fHoldCapMs / 4;
-    if (!nv_xnu_fw_wait(fwWaitMs))
-        LOG("GSP firmware still unavailable after %u ms; attempting normal startup", fwWaitMs);
-
+    { bool fwFound = false; const unsigned fwWaited = nv_xnu_fw_wait(120000, &fwFound);
+      if (fwWaited || !fwFound) LOG("card firmware %s after waiting %u ms for the volume that holds it", fwFound ? "readable" : "still NOT readable", fwWaited); }
     s->measureBootRaster();
     { thread_t hw = THREAD_NULL; s->retain();
       if (kernel_thread_start(&NVRM::headWatch, s, &hw) == KERN_SUCCESS) thread_deallocate(hw); else s->release(); }
@@ -1879,6 +1876,10 @@ IOReturn NVRM::go(uint32_t pass)
             if (msi < 0 && (type & kIOInterruptTypePCIMessaged)) msi = i;
         }
         if (msi < 0) { LOG("no MSI source on the device — refusing (the RM needs message-signalled interrupts)"); return kIOReturnUnsupported; }
+        // A second start attempt after a failed one: the first attempt's interrupt source still owns the MSI, and
+        // registering another on it fails. Drop what the failed attempt left before making the new one.
+        if (fIntSrc) { fIntSrc->disable(); if (fWorkLoop) fWorkLoop->removeEventSource(fIntSrc); fIntSrc->release(); fIntSrc = NULL; }
+        if (fWorkLoop) { fWorkLoop->release(); fWorkLoop = NULL; }
         fWorkLoop = IOWorkLoop::workLoop();
         fIntSrc = IOFilterInterruptEventSource::filterInterruptEventSource(this,
                     OSMemberFunctionCast(IOInterruptEventAction, this, &NVRM::interruptOccurred),

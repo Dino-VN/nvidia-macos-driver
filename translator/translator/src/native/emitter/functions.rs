@@ -1555,7 +1555,6 @@ impl Emitter {
                     let address =
                         self.combine_pointer_payload_words(low, high, &mut instructions)?;
                     self.pointer_payload_words.insert(name.clone(), (low, high));
-                    self.bda_direct_addresses.insert(name.clone(), address);
                     // array_ref<void> is a generic pointer to the driver's
                     // synthesized buffer-address table. A direct load/GEP must
                     // use the same address as a pointer passed through a helper
@@ -1566,9 +1565,12 @@ impl Emitter {
                         for raw in self.raw_offsets.values_mut() {
                             if raw.root == name && raw.addrspace == 0 && raw.device_addr_base.is_none() {
                                 raw.device_addr_base = Some(address);
+                                self.used_device_address = true;
                             }
                         }
+                        self.pointer_storage.insert(name.clone(), StorageClass::PhysicalStorageBuffer);
                     }
+                    self.bda_direct_addresses.insert(name, address);
                 }
             }
             let tir_block = &tir.blocks[block_idx];

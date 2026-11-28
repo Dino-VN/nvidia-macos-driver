@@ -1232,26 +1232,24 @@ static bool nv_xnu_fw_digest_ok(const nv_xnu_fw_expected *e, const void *buf, si
     hex[40] = 0;
     return !strcmp(hex, e->sha1);
 }
-// Early-loaded kexts can start before either firmware volume is mounted.
-extern "C" bool nv_xnu_fw_wait(unsigned capMs)
+// The card's firmware is a file, and this driver can be started before any volume is mounted: on macOS 27 the boot
+// loader injects it, and it asked for the firmware seven seconds before the root volume was mounted. The start thread
+// calls this first: it waits, up to cap_ms, until either Turing or Ampere+ firmware can be opened in either location.
+extern "C" unsigned nv_xnu_fw_wait(unsigned cap_ms, bool *found)
 {
-    static const char * const paths[] = {
+    static const char *const where[] = {
         NV_XNU_FW_DIR "gsp_tu10x.bin", NV_XNU_FW_DIR "gsp_ga10x.bin",
         NV_XNU_FW_ALT_DIR "gsp_tu10x.bin", NV_XNU_FW_ALT_DIR "gsp_ga10x.bin",
     };
-    vfs_context_t ctx = vfs_context_current();
+    unsigned waited = 0;
     for (;;) {
-        for (const char *path : paths) {
-            vnode_t vp = nullptr;
-            if (vnode_open(path, FREAD, 0, 0, &vp, ctx) == 0) {
-                vnode_close(vp, FREAD, ctx);
-                return true;
-            }
+        for (unsigned i = 0; i < sizeof where / sizeof where[0]; i++) {
+            vfs_context_t ctx = vfs_context_current();
+            vnode_t vp = NULL;
+            if (vnode_open(where[i], FREAD, 0, 0, &vp, ctx) == 0) { vnode_close(vp, FREAD, ctx); if (found) *found = true; return waited; }
         }
-        if (!capMs) return false;
-        const unsigned step = capMs < 250 ? capMs : 250;
-        IOSleep(step);
-        capMs -= step;
+        if (waited >= cap_ms) { if (found) *found = false; return waited; }
+        IOSleep(250); waited += 250;
     }
 }
 
